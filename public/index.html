@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>223G • Server Inspector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Kanit,sans-serif;background:#08090d;color:#eee;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% -10%,#35256d44,transparent 45%),linear-gradient(180deg,#0c0d13,#07080b);z-index:-1}
+.wrap{max-width:1180px;margin:auto;padding:34px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.brand{font-size:25px;font-weight:700;letter-spacing:.3px}.brand b{color:#a979ff}.badge{font-size:12px;border:1px solid #2b2d38;border-radius:99px;padding:6px 12px;color:#aaa}
+.hero{text-align:center;padding:34px 10px 28px}.hero h1{font-size:42px;margin:0 0 8px}.hero p{color:#858796;margin:0}
+.search{max-width:760px;margin:24px auto;display:flex;background:#101118;border:1px solid #292b37;padding:7px;border-radius:15px;box-shadow:0 12px 40px #0008}
+.search input{flex:1;background:transparent;border:0;outline:0;color:#fff;font:inherit;padding:12px 15px}.search button{border:0;border-radius:10px;padding:0 24px;background:#8c5cff;color:#fff;font:inherit;font-weight:600;cursor:pointer}.search button:hover{filter:brightness(1.1)}
+.player-search{max-width:760px;margin:12px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.filter{display:flex;align-items:center;gap:7px;background:#101118;border:1px solid #292b37;border-radius:11px;padding:5px 10px;color:#777}.filter input{width:100%;background:transparent;border:0;outline:0;color:#fff;font:inherit;padding:8px 4px}.filter input::placeholder{color:#656978}.msg{max-width:760px;margin:10px auto 22px;color:#ff9d9d;text-align:center;min-height:24px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#101118cc;border:1px solid #252733;border-radius:14px;padding:18px}.label{font-size:12px;color:#777b8b}.value{font-size:22px;margin-top:5px;font-weight:600}
+.panel{margin-top:16px;background:#101118cc;border:1px solid #252733;border-radius:16px;overflow:hidden}.panelhead{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid #252733}.panelhead h2{font-size:18px;margin:0}.count{color:#9296a5;font-size:13px}
+.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:14px 18px;border-bottom:1px solid #1d1f28;font-size:14px}.table th{color:#74798a;font-weight:400}.table td{color:#ddd}.id{color:#a979ff;font-weight:600}.ping{font-variant-numeric:tabular-nums}.empty{text-align:center;color:#777;padding:38px}
+.player{cursor:pointer}.player:hover{background:#151720}.details{padding:16px 20px;background:#0b0c11;border-bottom:1px solid #252733;display:none}.details.show{display:block}.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.chip{background:#171924;border:1px solid #292c39;border-radius:8px;padding:5px 8px;font-size:11px;color:#aaa}
+@media(max-width:760px){.player-search{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:32px}.table th:nth-child(3),.table td:nth-child(3){display:none}.search button{padding:0 16px}}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="brand"><b>223G</b> ID</div><div class="badge">SERVER INSPECTOR</div></header>
+<section class="hero"><h1>ค้นหาข้อมูล 223G</h1><p>ใส่ IP:PORT หรือโดเมนของเซิร์ฟเวอร์เพื่อดูข้อมูลแบบเรียลไทม์</p>
+<form class="search" id="form"><input id="target" placeholder="IP:PORT หรือโดเมน เช่น 127.0.0.1:30120" autocomplete="off"><button>ค้นหาเซิร์ฟเวอร์</button></form>
+<div class="player-search" id="playerSearch">
+  <div class="filter"><span>🔎</span><input id="searchId" placeholder="ค้นหา ID" autocomplete="off"></div>
+  <div class="filter"><span>🔎</span><input id="searchSteam" placeholder="ค้นหา Steam / Steam ID" autocomplete="off"></div>
+  <div class="filter"><span>🔎</span><input id="searchName" placeholder="ค้นหาชื่อผู้เล่น" autocomplete="off"></div>
+</div>
+<div class="msg" id="msg"></div></section>
+<section class="grid">
+<div class="card"><div class="label">SERVER</div><div class="value" id="server">-</div></div>
+<div class="card"><div class="label">PLAYERS</div><div class="value" id="players">-</div></div>
+<div class="card"><div class="label">MAP</div><div class="value" id="map">-</div></div>
+<div class="card"><div class="label">RESOURCES</div><div class="value" id="resources">-</div></div>
+</section>
+<section class="panel"><div class="panelhead"><h2>ผู้เล่นออนไลน์</h2><div class="count" id="count">ยังไม่มีข้อมูล</div></div>
+<table class="table"><thead><tr><th>ID</th><th>NAME</th><th>PING</th><th>IDENTIFIERS</th></tr></thead><tbody id="tbody"><tr><td colspan="4" class="empty">กรอก IP แล้วกดค้นหา</td></tr></tbody></table></section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let allPlayers=[];
+
+$("form").addEventListener("submit", async e=>{
+ e.preventDefault();
+ const target=$("target").value.trim();
+ if(!target){ $("msg").textContent="กรุณาระบุ IP:PORT หรือโดเมน"; return; }
+ $("msg").textContent="กำลังเชื่อมต่อ...";
+ $("tbody").innerHTML='<tr><td colspan="4" class="empty">กำลังโหลดข้อมูล...</td></tr>';
+ try{
+  const r=await fetch("/api/server?url="+encodeURIComponent(target));
+  const d=await r.json();
+  if(!r.ok||!d.ok) throw new Error(d.error||"เกิดข้อผิดพลาด");
+  const info=d.server.info||{};
+  const dynamic=d.server.dynamic||{};
+  allPlayers=Array.isArray(d.server.players)?d.server.players:[];
+  $("msg").textContent="";
+  $("server").textContent=info.vars?.sv_projectName || info.vars?.sv_hostname || info.hostname || "Unknown";
+  $("players").textContent=`${dynamic.clients ?? allPlayers.length}/${dynamic.sv_maxclients ?? dynamic.maxclients ?? "?"}`;
+  $("map").textContent=dynamic.mapname || info.vars?.mapname || "-";
+  $("resources").textContent=Array.isArray(info.resources)?info.resources.length:"-";
+  renderPlayers();
+ }catch(err){
+  allPlayers=[];
+  $("msg").textContent=err.message;
+  $("count").textContent="ไม่พบข้อมูล";
+  $("tbody").innerHTML='<tr><td colspan="4" class="empty">ไม่สามารถดึงข้อมูลได้</td></tr>';
+ }
+});
+
+["searchId","searchSteam","searchName"].forEach(id=>$(id).addEventListener("input",renderPlayers));
+
+function renderPlayers(){
+ const id=$("searchId").value.trim().toLowerCase();
+ const steam=$("searchSteam").value.trim().toLowerCase();
+ const name=$("searchName").value.trim().toLowerCase();
+ const players=allPlayers.filter(p=>{
+   const identifiers=Array.isArray(p.identifiers)?p.identifiers:[];
+   const steamIds=identifiers.filter(x=>String(x).toLowerCase().startsWith("steam:"));
+   return (!id || String(p.id??"").toLowerCase().includes(id)) &&
+          (!name || String(p.name??"").toLowerCase().includes(name)) &&
+          (!steam || steamIds.some(x=>String(x).toLowerCase().includes(steam)) || identifiers.some(x=>String(x).toLowerCase().includes(steam)));
+ });
+ $("count").textContent=allPlayers.length?`${players.length}/${allPlayers.length} คนออนไลน์`:"ยังไม่มีข้อมูล";
+ $("tbody").innerHTML=players.length?players.map((p,i)=>{
+   const originalIndex=allPlayers.indexOf(p);
+   const identifiers=Array.isArray(p.identifiers)?p.identifiers:[];
+   return `<tr class="player" data-i="${originalIndex}"><td class="id">${esc(p.id)}</td><td>${esc(p.name)}</td><td class="ping">${esc(p.ping)} ms</td><td>${identifiers.length} รายการ</td></tr>
+   <tr><td colspan="4"><div class="details" id="d${originalIndex}"><b>Identifiers</b><div class="chips">${identifiers.map(x=>`<span class="chip">${esc(x)}</span>`).join("")||"<span class='chip'>ไม่มีข้อมูล</span>"}</div></div></td></tr>`;
+ }).join(""):'<tr><td colspan="4" class="empty">ไม่พบผู้เล่นที่ตรงกับการค้นหา</td></tr>';
+ document.querySelectorAll(".player").forEach(row=>row.onclick=()=>$("d"+row.dataset.i).classList.toggle("show"));
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+</script></body></html>
